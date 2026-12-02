@@ -1,20 +1,76 @@
-import { Button } from "@/components/ui/button"
+import { createBrowserRouter, RouterProvider, Navigate } from "react-router-dom"
+import Profile from "./pages/Profile/Profile"
+import BoardDetails from "./pages/BoardDetails/BoardDetails"
+import BoardOverview from "./pages/BoardOverview/BoardOverview"
+import DevboardLayout from "./layouts/DevboardLayout"
+import { useState, useEffect, useReducer } from "react"
+import { BoardContext } from "@/context/BoardContext"
+import { UserContext } from "@/context/UserContext"
+import type { User } from "@/types/user"
+import type { Board } from "@/types/board"
+import { boardReducer } from "@/reducer/boardReducer"
+
+const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <Navigate to="/devboard/boards" replace />,
+  },
+  {
+    path: "/devboard",
+    element: <DevboardLayout />,
+    children: [
+      {
+        index: true,
+        element: <Navigate to="boards" replace />,
+      },
+      {
+        path: "boards",
+        children: [
+          {
+            index: true,
+            element: <BoardOverview />,
+          },
+          {
+            path: ":boardId",
+            element: <BoardDetails />,
+          },
+        ],
+      },
+      {
+        path: "profile",
+        element: <Profile />,
+      },
+    ],
+  },
+])
 
 export function App() {
+  const [boards, dispatch] = useReducer(boardReducer, [], (): Board[] => {
+    const savedBoards = localStorage.getItem("boardsData")
+
+    return savedBoards ? JSON.parse(savedBoards) : []
+  })
+
+  const [user, setUser] = useState<User | null>(() => {
+    const savedUser = localStorage.getItem("userData")
+
+    return savedUser ? JSON.parse(savedUser) : null
+  })
+
+  useEffect(() => {
+    localStorage.setItem("boardsData", JSON.stringify(boards))
+  }, [boards])
+
+  useEffect(() => {
+    localStorage.setItem("userData", JSON.stringify(user))
+  }, [user])
+
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
+    <BoardContext.Provider value={{ boards, dispatch }}>
+      <UserContext.Provider value={{ user, setUser }}>
+        <RouterProvider router={router} />
+      </UserContext.Provider>
+    </BoardContext.Provider>
   )
 }
 
