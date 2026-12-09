@@ -7,8 +7,9 @@ import { useState, useEffect, useReducer } from "react"
 import { BoardContext } from "@/context/BoardContext"
 import { UserContext } from "@/context/UserContext"
 import type { User } from "@/types/user"
-import type { Board } from "@/types/board"
 import { boardReducer } from "@/reducer/boardReducer"
+import { mapBoards } from "./lib/mapBoards"
+import supabase from "@/lib/db"
 
 const router = createBrowserRouter([
   {
@@ -45,11 +46,7 @@ const router = createBrowserRouter([
 ])
 
 export function App() {
-  const [boards, dispatch] = useReducer(boardReducer, [], (): Board[] => {
-    const savedBoards = localStorage.getItem("boardsData")
-
-    return savedBoards ? JSON.parse(savedBoards) : []
-  })
+  const [boards, dispatch] = useReducer(boardReducer, [])
 
   const [user, setUser] = useState<User | null>(() => {
     const savedUser = localStorage.getItem("userData")
@@ -64,6 +61,23 @@ export function App() {
   useEffect(() => {
     localStorage.setItem("userData", JSON.stringify(user))
   }, [user])
+  
+  useEffect(() => {
+  async function loadBoards() {
+    const { data, error } = await supabase
+      .from("boards")
+      .select("*, column(*, task(*))")
+
+    if (error) {
+      console.error(error) // Fehler sichtbar machen
+      return
+    }
+
+    dispatch({ type: "SET_BOARDS", boards: mapBoards(data) })
+  }
+
+  loadBoards()
+}, [])
 
   return (
     <BoardContext.Provider value={{ boards, dispatch }}>

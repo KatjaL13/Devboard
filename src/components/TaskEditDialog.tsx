@@ -23,6 +23,7 @@ import type { Task } from "@/types/task"
 import { useState } from "react"
 import { useBoards } from "@/context/BoardContext"
 import { useUser } from "@/context/UserContext"
+import { updateTask } from "@/lib/boardApi"
 
 interface TaskEditDialogProps {
   task: Task
@@ -46,7 +47,7 @@ export default function TaskEditDialog({
   const [assignedUser, setAssignedUser] = useState(currentAssignedUser)
   const [dueDate, setDueDate] = useState(task.dueDate ?? "")
 
-  function handleUpdateTask() {
+  async function handleUpdateTask() {
     const updatedTask: Task = {
       ...task,
       title: taskTitle,
@@ -55,12 +56,17 @@ export default function TaskEditDialog({
       dueDate: dueDate,
     }
 
-    dispatch({
-      type: "UPDATE_TASK",
-      boardId: boardId,
-      columnId: columnId,
-      task: updatedTask,
-    })
+    try {
+      await updateTask(updatedTask)
+      dispatch({
+        type: "UPDATE_TASK",
+        boardId: boardId,
+        columnId: columnId,
+        task: updatedTask,
+      })
+    } catch (error) {
+      console.error(error)
+    }
   }
 
   function resetForm() {
@@ -162,4 +168,3 @@ export default function TaskEditDialog({
     </Dialog>
   )
 }
-

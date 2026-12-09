@@ -6,6 +6,7 @@ import { useParams } from "react-router-dom"
 import { useBoards } from "@/context/BoardContext"
 import BoardTitleEdit from "@/components/BoardTitleEdit"
 import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react"
+import { moveTask } from "@/lib/boardApi"
 
 export default function BoardDetails() {
   const { boardId } = useParams()
@@ -17,7 +18,7 @@ export default function BoardDetails() {
     return <p>Board nicht gefunden.</p>
   }
 
-  function handleDragEnd(event: DragEndEvent) {
+  async function handleDragEnd(event: DragEndEvent) {
     const { source, target } = event.operation
 
     if (event.canceled || !source || !target || !boardId) {
@@ -40,14 +41,33 @@ export default function BoardDetails() {
       return
     }
 
-    dispatch({
-      type: "MOVE_TASK",
-      boardId: boardId,
-      taskId: taskId,
-      sourceColumnId: sourceColumnId,
-      targetColumnId: targetColumnId,
-      completedAt: new Date().toLocaleDateString("sv-SE"),
-    })
+    const targetColumn = board?.columns.find(
+      (currentColumn) => currentColumn.id === targetColumnId
+    )
+    // board haben wir oben in der Komponente schon gefunden.
+
+    const completedAt = new Date().toLocaleDateString("sv-SE")
+
+    try {
+      await moveTask(
+        taskId,
+        targetColumnId,
+        targetColumn?.title === "Done" ? completedAt : undefined
+      )
+      // 1. Datenbank: nur "Done" bekommt ein Datum
+
+      dispatch({
+        type: "MOVE_TASK",
+        boardId: boardId,
+        taskId: taskId,
+        sourceColumnId: sourceColumnId,
+        targetColumnId: targetColumnId,
+        completedAt: completedAt,
+      })
+      // 2. Anzeige, der Reducer macht das wie bisher
+    } catch (error) {
+      console.error(error)
+    }
   }
 
   return (
@@ -86,4 +106,3 @@ export default function BoardDetails() {
 
 // <DragDropProvider onDragEnd={(event) => {console.log(event)}}> --> so kann ich vorher das Objekt anschauen und herausfinden was ich brauche
 // drei Methoden merken: Dokumentation lesen, TypeScript-Autovervollständigung nutzen und Objekte mit console.log() untersuchen.
-

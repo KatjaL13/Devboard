@@ -3,6 +3,7 @@ import type { Task } from "@/types/task"
 
 export type BoardAction =
   | { type: "CREATE_BOARD"; board: Board }
+  | { type: "SET_BOARDS"; boards: Board[] }
   | { type: "DELETE_BOARD"; boardId: string }
   | { type: "UPDATE_BOARD_TITLE"; boardId: string; title: string }
   | { type: "CREATE_TASK"; boardId: string; columnId: string; task: Task }
@@ -24,6 +25,9 @@ export function boardReducer(boards: Board[], action: BoardAction): Board[] {
   ) {
     case "CREATE_BOARD":
       return [...boards, action.board]
+
+    case "SET_BOARDS":
+      return action.boards  
 
     case "DELETE_BOARD":
       return boards.filter((currentBoard) => currentBoard.id !== action.boardId)

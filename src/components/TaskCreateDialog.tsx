@@ -22,8 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type { Task } from "@/types/task"
 import { useUser } from "@/context/UserContext"
+import { createTask } from "@/lib/boardApi"
 
 interface TaskCreateDialogProps {
   boardId: string
@@ -41,31 +41,34 @@ export default function TaskCreateDialog({
   const { boards, dispatch } = useBoards()
   const { user } = useUser()
 
-  function handleCreateTask() {
+  async function handleCreateTask() {
     const board = boards.find((currentBoard) => currentBoard.id === boardId)
-
     const column = board?.columns.find(
       (currentColumn) => currentColumn.id === columnId
     )
-
-    const newTask: Task = {
-      id: crypto.randomUUID(),
-      title: taskTitle,
-      description: description,
-      assignedUser: assignedUser,
-      dueDate: dueDate,
-      completedAt:
+   
+    try {
+      const newTask = await createTask(
+        columnId,
+        taskTitle,
+        description,
+        assignedUser,
+        dueDate,
         column?.title === "Done"
           ? new Date().toLocaleDateString("sv-SE")
-          : undefined,
-    }
+          : undefined
+      )
+      // Die Datenbank legt den Task an und gibt ihn mit echter ID zurück.
 
-    dispatch({
-      type: "CREATE_TASK",
-      boardId: boardId,
-      columnId: columnId,
-      task: newTask,
-    })
+      dispatch({
+        type: "CREATE_TASK",
+        boardId: boardId,
+        columnId: columnId,
+        task: newTask,
+      })
+    } catch (error) {
+      console.error(error)
+    }
   }
 
   const today = new Date().toLocaleDateString("sv-SE")
@@ -172,4 +175,3 @@ export default function TaskCreateDialog({
     </Dialog>
   )
 }
-

@@ -17,6 +17,7 @@ import {
 import { Popover as PopoverPrimitive } from "radix-ui"
 import { useDraggable } from "@dnd-kit/react"
 import { useUser } from "@/context/UserContext"
+import { deleteTask } from "@/lib/boardApi"
 
 interface TaskCardProps {
   task: Task
@@ -35,15 +36,20 @@ export default function TaskCard({ task, boardId, columnId }: TaskCardProps) {
     },
   })
 
-  function handleDeleteTask() {
-    dispatch({
-      type: "DELETE_TASK",
-      boardId: boardId,
-      columnId: columnId,
-      taskId: task.id,
-    })
+  async function handleDeleteTask() {
+    try {
+      await deleteTask(task)
+      dispatch({
+        type: "DELETE_TASK",
+        boardId: boardId,
+        columnId: columnId,
+        taskId: task.id,
+      })
+    } catch (error) {
+      console.error(error)
+    }
   }
-             
+
   return (
     <div
       ref={ref}

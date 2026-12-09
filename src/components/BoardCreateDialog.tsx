@@ -13,26 +13,35 @@ import {
 } from "@/components/ui/dialog"
 import { useState } from "react"
 import { useBoards } from "@/context/BoardContext"
+import { createBoard } from "@/lib/boardApi"
+import type { Board } from "@/types/board"
 
 export default function BoardCreateDialog() {
   const [boardTitle, setBoardTitle] = useState("")
   const { dispatch } = useBoards()
 
-  function handleCreateBoard() {
-    const newBoard = {
-      id: crypto.randomUUID(),
-      title: boardTitle,
-      columns: [
-        { id: crypto.randomUUID(), title: "To Do", tasks: [] },
-        { id: crypto.randomUUID(), title: "In Progress", tasks: [] },
-        { id: crypto.randomUUID(), title: "Done", tasks: [] },
-      ],
+  async function handleCreateBoard() {
+  // async, weil wir auf die Datenbank warten (await)
+  try {
+    const { board, columns } = await createBoard(boardTitle)
+
+    const newBoard: Board = {
+      id: board.id,
+      title: board.title,
+      columns: columns.map((column) => ({
+        id: column.id,
+        title: column.title,
+        tasks: [], // neue Spalten haben noch keine Tasks
+      })),
     }
 
     dispatch({ type: "CREATE_BOARD", board: newBoard })
-
     setBoardTitle("")
+  } catch (error) {
+    console.error(error) // Fehler sichtbar machen, statt dass nichts passiert
   }
+}
+
   return (
     <Dialog>
       <DialogTrigger asChild>

@@ -2,8 +2,10 @@ import BoardCard from "@/components/BoardCard"
 import { useBoards } from "@/context/BoardContext"
 import BoardCreateDialog from "@/components/BoardCreateDialog"
 
+
 export default function BoardOverview() {
   const { boards } = useBoards()
+
 
   return (
     <section>
@@ -20,5 +22,3 @@ export default function BoardOverview() {
     </section>
   )
 }
-
-
